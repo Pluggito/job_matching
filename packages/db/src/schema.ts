@@ -581,6 +581,7 @@ export const emailVerifications = pgTable("email_verifications", {
   userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }).notNull(),
   email: text("email").notNull(),
   code: text("code").notNull(),
+  purpose: text("purpose").default("EMAIL_VERIFICATION").notNull(),
   expiresAt: timestamp("expires_at").notNull(),
   attempts: integer("attempts").default(0).notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),

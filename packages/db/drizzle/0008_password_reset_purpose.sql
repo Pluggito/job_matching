@@ -1,0 +1,2 @@
+ALTER TABLE "email_verifications"
+ADD COLUMN "purpose" text DEFAULT 'EMAIL_VERIFICATION' NOT NULL;

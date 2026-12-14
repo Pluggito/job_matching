@@ -163,3 +163,60 @@ Need support? Email us at: ${COMPANY_EMAIL}
     return { success: false, error: error?.message || "Failed to send email", otp };
   }
 }
+
+interface SendPasswordResetOtpParams {
+  to: string;
+  otp: string;
+}
+
+export async function sendPasswordResetOtpEmail({ to, otp }: SendPasswordResetOtpParams) {
+  const html = `
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staff Guru Password Reset</title>
+</head>
+<body style="margin:0;padding:40px 20px;background:#f4f7f4;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#152822;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:520px;margin:auto;background:#fff;border-radius:16px;border:1px solid #e0e7e1;overflow:hidden;">
+    <tr><td style="background:#008751;padding:32px;text-align:center;color:#fff;"><h1 style="margin:0;font-size:26px;">staffguru.</h1></td></tr>
+    <tr><td style="padding:40px 36px;">
+      <h2 style="margin:0 0 12px;font-size:20px;">Reset your password</h2>
+      <p style="margin:0 0 24px;font-size:14px;line-height:1.6;color:#4b5d54;">Use the 6-digit code below to set a new Staff Guru password.</p>
+      <div style="margin:28px 0;padding:22px 16px;text-align:center;background:#f0f7f2;border:2px dashed #008751;border-radius:12px;">
+        <span style="font-size:36px;font-weight:800;letter-spacing:10px;color:#008751;font-family:'Courier New',monospace;">${otp}</span>
+      </div>
+      <p style="font-size:13px;text-align:center;color:#6b7d72;">This code is valid for <strong>15 minutes</strong>.</p>
+      <p style="margin-top:28px;font-size:12px;line-height:1.5;color:#76877c;">If you did not request a password reset, you can safely ignore this email. Staff Guru will never ask you to share this code.</p>
+    </td></tr>
+  </table>
+</body>
+</html>`.trim();
+
+  const text = `Reset your Staff Guru password\n\nYour 6-digit reset code is: ${otp}\n\nThis code is valid for 15 minutes.\nIf you did not request this, ignore this email.\n`;
+
+  console.log(`[PASSWORD RESET EMAIL] To: ${to} OTP: ${otp}`);
+
+  if (!resend) {
+    return { success: false, error: "Email delivery is not configured. Please contact support.", otp };
+  }
+
+  try {
+    const response = await resend.emails.send({
+      from: DEFAULT_FROM,
+      to,
+      subject: `Your Staff Guru Password Reset Code: ${otp}`,
+      html,
+      text,
+      replyTo: COMPANY_EMAIL,
+    });
+
+    if (response.error) {
+      return { success: false, error: response.error.message, otp };
+    }
+    return { success: true, id: response.data?.id, error: null };
+  } catch (error: any) {
+    return { success: false, error: error?.message || "Failed to send email", otp };
+  }
+}
