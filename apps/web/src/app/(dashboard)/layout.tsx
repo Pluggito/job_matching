@@ -3,6 +3,7 @@ import { getCurrentUser } from "../../actions/auth";
 import ClientLayout from "./ClientLayout";
 import { Role } from "@repo/shared";
 import { db, workerProfiles, employerProfiles, eq } from "@repo/db";
+import { getOnboardingStatus } from "../../lib/onboarding";
 
 export default async function DashboardLayout({
   children,
@@ -16,6 +17,7 @@ export default async function DashboardLayout({
   }
 
   let avatarUrl: string | null = null;
+  const { complete: onboardingComplete } = await getOnboardingStatus();
   try {
     if (session.role === "WORKER") {
       const [w] = await db
@@ -37,7 +39,12 @@ export default async function DashboardLayout({
   }
 
   return (
-    <ClientLayout role={session.role as Role} userEmail={session.email} avatarUrl={avatarUrl}>
+    <ClientLayout
+      role={session.role as Role}
+      userEmail={session.email}
+      avatarUrl={avatarUrl}
+      onboardingComplete={onboardingComplete}
+    >
       {children}
     </ClientLayout>
   );

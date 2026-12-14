@@ -263,7 +263,10 @@ export async function verifyEmailOtp(email: string, otp: string) {
     role: updatedUser.role as Role,
   });
 
-  return { success: true, redirectUrl: "/onboarding" };
+  return {
+    success: true,
+    redirectUrl: updatedUser.role === "EMPLOYER" ? "/employer" : "/dashboard",
+  };
 }
 
 /**

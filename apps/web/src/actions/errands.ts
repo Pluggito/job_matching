@@ -31,6 +31,7 @@ import { getCurrentUser } from "./auth";
 import crypto from "crypto";
 import { revalidatePath } from "next/cache";
 import { sendPushToUser } from "@/server/services/pushNotifications";
+import { requireCompleteOnboarding } from "@/lib/onboarding";
 
 const SECRET_SALT = process.env.JWT_SECRET || "staffguru_errand_secure_salt_2026";
 
@@ -110,6 +111,7 @@ export interface CreateErrandInput {
  * Creates an Alabaru Errand with employer-set task price, platform creation fee, and commission snapshot.
  */
 export async function createErrand(input: CreateErrandInput) {
+  await requireCompleteOnboarding();
   const session = await getCurrentUser();
   if (!session || session.role !== "EMPLOYER") {
     return { success: false, error: "Only registered employers can post errands." };
@@ -221,6 +223,7 @@ export async function createErrand(input: CreateErrandInput) {
  * Concurrency-safe atomic claim with row-level locks and active cap enforcement.
  */
 export async function claimErrand(errandId: string) {
+  await requireCompleteOnboarding();
   const session = await getCurrentUser();
   if (!session || session.role !== "WORKER") {
     return { success: false, error: "Only registered workers can claim errands." };
