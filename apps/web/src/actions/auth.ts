@@ -5,7 +5,7 @@ import { createSession, destroySession, getSession } from "../lib/auth";
 import bcrypt from "bcryptjs";
 import { redirect } from "next/navigation";
 import { Role } from "@repo/shared";
-import { generateOtp, sendVerificationOtpEmail } from "../lib/email";
+import { generateOtp, sendPasswordResetOtpEmail, sendVerificationOtpEmail } from "../lib/email";
 
 export async function login(prevState: any, formData: FormData) {
   const email = (formData.get("email") as string)?.trim().toLowerCase();
@@ -210,6 +210,10 @@ export async function verifyEmailOtp(email: string, otp: string) {
     return { error: "No pending verification found. Please request a new code." };
   }
 
+  if (record.purpose !== "EMAIL_VERIFICATION") {
+    return { error: "No pending verification found. Please request a new code." };
+  }
+
   // Check expiration
   if (new Date() > new Date(record.expiresAt)) {
     return { error: "Your verification code has expired. Please request a new one." };
@@ -327,6 +331,129 @@ export async function resendVerificationOtp(email: string) {
   }
 
   return { success: true, message: "A new 6-digit code has been sent to your email." };
+}
+
+export async function requestPasswordReset(email: string) {
+  const cleanEmail = email?.trim().toLowerCase();
+
+  if (!cleanEmail) {
+    return { error: "Email address is required" };
+  }
+
+  const [user] = await db.select().from(users).where(eq(users.email, cleanEmail)).limit(1);
+
+  // Keep the response non-specific so this endpoint does not reveal registered accounts.
+  if (!user) {
+    return { success: true, message: "If an account exists for this email, a reset code has been sent." };
+  }
+
+  const [existingRecord] = await db
+    .select()
+    .from(emailVerifications)
+    .where(eq(emailVerifications.userId, user.id))
+    .limit(1);
+
+  if (existingRecord) {
+    const elapsedMs = Date.now() - new Date(existingRecord.createdAt).getTime();
+    const cooldownMs = 45 * 1000;
+    if (elapsedMs < cooldownMs) {
+      const waitSec = Math.ceil((cooldownMs - elapsedMs) / 1000);
+      return { error: `Please wait ${waitSec}s before requesting another code.` };
+    }
+    await db.delete(emailVerifications).where(eq(emailVerifications.userId, user.id));
+  }
+
+  const otp = generateOtp();
+  const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+  await db.insert(emailVerifications).values({
+    userId: user.id,
+    email: user.email,
+    code: otp,
+    purpose: "PASSWORD_RESET",
+    expiresAt,
+    attempts: 0,
+  });
+
+  const emailResult = await sendPasswordResetOtpEmail({ to: user.email, otp });
+  if (!emailResult.success) {
+    return {
+      error: emailResult.error
+        ? `Could not send the password reset email: ${emailResult.error}`
+        : "Could not send the password reset email. Please try again.",
+    };
+  }
+
+  return { success: true, message: "If an account exists for this email, a reset code has been sent." };
+}
+
+export async function resetPassword(email: string, otp: string, newPassword: string) {
+  const cleanEmail = email?.trim().toLowerCase();
+  const cleanOtp = otp?.trim();
+
+  if (!cleanEmail || !cleanOtp || !newPassword) {
+    return { error: "Email, verification code, and new password are required" };
+  }
+
+  if (cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
+    return { error: "Please enter a valid 6-digit reset code" };
+  }
+
+  if (newPassword.length < 8) {
+    return { error: "Password must be at least 8 characters" };
+  }
+
+  const [record] = await db
+    .select()
+    .from(emailVerifications)
+    .where(eq(emailVerifications.email, cleanEmail))
+    .limit(1);
+
+  if (!record) {
+    return { error: "No password reset request found. Please request a new code." };
+  }
+
+  if (record.purpose !== "PASSWORD_RESET") {
+    return { error: "No password reset request found. Please request a new code." };
+  }
+
+  if (new Date() > new Date(record.expiresAt)) {
+    return { error: "Your reset code has expired. Please request a new one." };
+  }
+
+  if (record.attempts >= 5) {
+    return { error: "Too many failed attempts. Please request a new code." };
+  }
+
+  if (record.code !== cleanOtp) {
+    await db
+      .update(emailVerifications)
+      .set({ attempts: record.attempts + 1 })
+      .where(eq(emailVerifications.id, record.id));
+
+    const remaining = 5 - (record.attempts + 1);
+    return {
+      error: remaining > 0
+        ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
+        : "Incorrect code. Maximum attempts reached. Please request a new code.",
+    };
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  const [updatedUser] = await db
+    .update(users)
+    .set({ passwordHash, updatedAt: new Date() })
+    .where(eq(users.id, record.userId))
+    .returning();
+
+  if (!updatedUser) {
+    return { error: "Failed to reset password" };
+  }
+
+  await db.delete(emailVerifications).where(eq(emailVerifications.userId, record.userId));
+  await destroySession();
+
+  return { success: true };
 }
 
 export async function logout() {
