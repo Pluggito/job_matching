@@ -3,9 +3,10 @@
 import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { AlertCircle, ArrowRight, CheckCircle2, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
+import { AlertCircle, ArrowRight, Loader2, RotateCcw, ShieldCheck } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { requestPasswordReset, resetPassword, verifyPasswordResetCode } from "@/actions/auth";
+import { toast } from "sonner";
 
 function ResetPasswordContent() {
   const router = useRouter();
@@ -18,7 +19,6 @@ function ResetPasswordContent() {
   const [resending, setResending] = useState(false);
   const [cooldown, setCooldown] = useState(60);
   const [error, setError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
   const [codeVerified, setCodeVerified] = useState(false);
   const inputRefs = useRef<(HTMLInputElement | null)[]>([]);
 
@@ -62,7 +62,8 @@ function ResetPasswordContent() {
       setLoading(false);
       return;
     }
-    setSuccess(true);
+    toast.success("Password updated successfully");
+    router.push("/login?passwordReset=success");
   };
 
   const resend = async () => {
@@ -83,19 +84,6 @@ function ResetPasswordContent() {
     <div className="min-h-screen flex items-center justify-center bg-[#f7faf8] p-6">
       <div className="w-full max-w-md rounded-3xl border border-black/5 bg-white p-8 shadow-xl shadow-[var(--ng)]/5">
         <Link href="/" className="inline-block mb-8"><Logo size="md" /></Link>
-        {success ? (
-          <div className="text-center">
-            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
-              <CheckCircle2 size={28} />
-            </div>
-            <h1 className="font-space text-3xl font-bold text-[var(--ink)]">Password reset</h1>
-            <p className="mt-2 text-sm text-black/60">Your password has been changed successfully.</p>
-            <button onClick={() => router.push("/login")} className="mt-7 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[var(--ng)] text-sm font-bold text-white">
-              Continue to login <ArrowRight size={16} />
-            </button>
-          </div>
-        ) : (
-          <>
             <div className="mb-7">
               <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--ng)]/10 bg-[#f0f7f2] text-[var(--ng)]">
                 <ShieldCheck size={26} />
@@ -180,8 +168,6 @@ function ResetPasswordContent() {
                 </button>
               </form>
             )}
-          </>
-        )}
       </div>
     </div>
   );
