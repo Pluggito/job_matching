@@ -6,8 +6,10 @@ import { eq, and } from "@repo/db";
 import { revalidatePath } from "next/cache";
 import { AGENCY_FEE_PER_WORKER, formatDateTimeDDMMYYYY } from "@repo/shared";
 import { sendPushToUser } from "@/server/services/pushNotifications";
+import { requireCompleteOnboarding } from "@/lib/onboarding";
 
 export async function sendHandshakeOffer(workerProfileId: string, hiringRequestId: string) {
+  await requireCompleteOnboarding();
   const session = await getCurrentUser();
   if (!session || session.role !== "EMPLOYER") {
     throw new Error("Unauthorized");
@@ -71,6 +73,7 @@ export async function sendHandshakeOffer(workerProfileId: string, hiringRequestI
 }
 
 export async function respondToHandshake(selectionId: string, accept: boolean) {
+  await requireCompleteOnboarding();
   const session = await getCurrentUser();
   if (!session || session.role !== "WORKER") {
     throw new Error("Unauthorized");

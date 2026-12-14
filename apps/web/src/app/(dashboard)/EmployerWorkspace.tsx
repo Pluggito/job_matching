@@ -25,10 +25,12 @@ import {
   MapPin,
   Briefcase,
 } from "lucide-react";
+import { getOnboardingStatus } from "../../lib/onboarding";
 
 export default async function EmployerWorkspace() {
   const session = await getCurrentUser();
   if (!session) return null;
+  const { complete: onboardingComplete } = await getOnboardingStatus();
 
   const [profile] = await db
     .select()
@@ -98,20 +100,22 @@ export default async function EmployerWorkspace() {
             Manage your recruitment pipeline, active vacancies, and candidate shortlists.
           </p>
         </div>
-        <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
-          <Link
-            href="/employer/errands/new"
-            className="inline-flex h-11 items-center justify-center rounded-xl border border-black/15 bg-white px-5 text-sm font-bold text-[var(--ink)] transition-all hover:bg-neutral-50 shadow-2xs"
-          >
-            Post an Errand
-          </Link>
-          <Link
-            href="/employer/requests/new"
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ng)] px-5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ng-deep)] shadow-lg shadow-[var(--ng)]/20 whitespace-nowrap"
-          >
-            Post a Role
-          </Link>
-        </div>
+        {onboardingComplete && (
+          <div className="flex items-center gap-3 self-end sm:self-auto shrink-0">
+            <Link
+              href="/employer/errands/new"
+              className="inline-flex h-11 items-center justify-center rounded-xl border border-black/15 bg-white px-5 text-sm font-bold text-[var(--ink)] transition-all hover:bg-neutral-50 shadow-2xs"
+            >
+              Post an Errand
+            </Link>
+            <Link
+              href="/employer/requests/new"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ng)] px-5 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ng-deep)] shadow-lg shadow-[var(--ng)]/20 whitespace-nowrap"
+            >
+              Post a Role
+            </Link>
+          </div>
+        )}
       </div>
 
       {/* Dynamic Metric Cards */}
@@ -165,12 +169,14 @@ export default async function EmployerWorkspace() {
           <p className="text-muted-foreground max-w-sm mx-auto mb-6 font-medium text-xs leading-relaxed">
             Post a role to generate smart matches of verified artisans and skilled workers tailored to your budget and location.
           </p>
-          <Link
-            href="/employer/requests/new"
-            className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ng)] px-8 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ng-deep)] shadow-lg shadow-[var(--ng)]/20"
-          >
-            Post a Role Now
-          </Link>
+          {onboardingComplete && (
+            <Link
+              href="/employer/requests/new"
+              className="inline-flex h-11 items-center justify-center rounded-xl bg-[var(--ng)] px-8 text-sm font-bold text-white transition-all hover:-translate-y-0.5 hover:bg-[var(--ng-deep)] shadow-lg shadow-[var(--ng)]/20"
+            >
+              Post a Role Now
+            </Link>
+          )}
         </div>
       ) : (
         <div className="space-y-4">
@@ -178,12 +184,14 @@ export default async function EmployerWorkspace() {
             <h2 className="text-xl font-bold font-heading text-[var(--ink)]">
               Your Hiring Requests
             </h2>
-            <Link
-              href="/employer/requests/new"
-              className="text-xs font-bold text-[var(--ng)] hover:underline flex items-center gap-1"
-            >
-              + Create New Request
-            </Link>
+            {onboardingComplete && (
+              <Link
+                href="/employer/requests/new"
+                className="text-xs font-bold text-[var(--ng)] hover:underline flex items-center gap-1"
+              >
+                + Create New Request
+              </Link>
+            )}
           </div>
 
           <div className="space-y-3">
