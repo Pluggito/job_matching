@@ -387,6 +387,57 @@ export async function requestPasswordReset(email: string) {
   return { success: true, message: "If an account exists for this email, a reset code has been sent." };
 }
 
+export async function verifyPasswordResetCode(email: string, otp: string) {
+  const cleanEmail = email?.trim().toLowerCase();
+  const cleanOtp = otp?.trim();
+
+  if (!cleanEmail || !cleanOtp) {
+    return { error: "Email and verification code are required" };
+  }
+
+  if (cleanOtp.length !== 6 || !/^\d{6}$/.test(cleanOtp)) {
+    return { error: "Please enter a valid 6-digit reset code" };
+  }
+
+  const [record] = await db
+    .select()
+    .from(emailVerifications)
+    .where(eq(emailVerifications.email, cleanEmail))
+    .limit(1);
+
+  if (!record) {
+    return { error: "No password reset request found. Please request a new code." };
+  }
+
+  if (record.purpose !== "PASSWORD_RESET") {
+    return { error: "No password reset request found. Please request a new code." };
+  }
+
+  if (new Date() > new Date(record.expiresAt)) {
+    return { error: "Your reset code has expired. Please request a new one." };
+  }
+
+  if (record.attempts >= 5) {
+    return { error: "Too many failed attempts. Please request a new code." };
+  }
+
+  if (record.code !== cleanOtp) {
+    await db
+      .update(emailVerifications)
+      .set({ attempts: record.attempts + 1 })
+      .where(eq(emailVerifications.id, record.id));
+
+    const remaining = 5 - (record.attempts + 1);
+    return {
+      error: remaining > 0
+        ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
+        : "Incorrect code. Maximum attempts reached. Please request a new code.",
+    };
+  }
+
+  return { success: true };
+}
+
 export async function resetPassword(email: string, otp: string, newPassword: string) {
   const cleanEmail = email?.trim().toLowerCase();
   const cleanOtp = otp?.trim();
@@ -426,17 +477,7 @@ export async function resetPassword(email: string, otp: string, newPassword: str
   }
 
   if (record.code !== cleanOtp) {
-    await db
-      .update(emailVerifications)
-      .set({ attempts: record.attempts + 1 })
-      .where(eq(emailVerifications.id, record.id));
-
-    const remaining = 5 - (record.attempts + 1);
-    return {
-      error: remaining > 0
-        ? `Incorrect code. ${remaining} attempt${remaining === 1 ? "" : "s"} remaining.`
-        : "Incorrect code. Maximum attempts reached. Please request a new code.",
-    };
+    return { error: "The reset code is no longer valid. Please request a new code." };
   }
 
   const passwordHash = await bcrypt.hash(newPassword, 10);
