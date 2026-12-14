@@ -23,9 +23,22 @@ export function AppSidebar({
   role, 
   userEmail, 
   avatarUrl,
+  onboardingComplete,
   ...props 
-}: React.ComponentProps<typeof Sidebar> & { role: Role; userEmail: string; avatarUrl?: string }) {
-  const navItems = getNavItems(role)
+}: React.ComponentProps<typeof Sidebar> & {
+  role: Role;
+  userEmail: string;
+  avatarUrl?: string;
+  onboardingComplete?: boolean;
+}) {
+  const allNavItems = getNavItems(role)
+  const navItems = onboardingComplete
+    ? allNavItems
+    : allNavItems.filter((item) =>
+        role === "EMPLOYER"
+          ? item.href === "/employer" || item.href === "/employer/profile"
+          : item.href === "/dashboard" || item.href === "/dashboard/profile"
+      )
   const pathname = usePathname()
   const { state } = useSidebar()
   

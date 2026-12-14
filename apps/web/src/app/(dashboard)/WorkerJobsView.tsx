@@ -13,10 +13,12 @@ import {
 import { getCurrentUser } from "../../actions/auth";
 import BankPromptBanner from "@/components/dashboard/BankPromptBanner";
 import JobOfferCard from "./JobOfferCard";
+import { getOnboardingStatus } from "../../lib/onboarding";
 
 export default async function WorkerJobsView() {
   const session = await getCurrentUser();
   if (!session) return null;
+  const { complete: onboardingComplete } = await getOnboardingStatus();
 
   const [workerProfile] = await db
     .select({ id: workerProfiles.id })
@@ -69,13 +71,15 @@ export default async function WorkerJobsView() {
           <h1 className="text-2xl font-bold text-[var(--ink)] tracking-tight">Active Offers</h1>
           <p className="text-[var(--ink-soft)] mt-1">Review, preview and respond to handshakes from employers.</p>
         </div>
-        <Link
-          href="/dashboard/errands"
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:border-[var(--ng)] transition-colors shadow-xs"
-        >
-          <Bike size={16} className="text-[var(--ng)]" />
-          <span>Browse Errands Hub &rarr;</span>
-        </Link>
+        {onboardingComplete && (
+          <Link
+            href="/dashboard/errands"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-[var(--line)] text-xs font-bold text-[var(--ink)] hover:border-[var(--ng)] transition-colors shadow-xs"
+          >
+            <Bike size={16} className="text-[var(--ng)]" />
+            <span>Browse Errands Hub &rarr;</span>
+          </Link>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4">
