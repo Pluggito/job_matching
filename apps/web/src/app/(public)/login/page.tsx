@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2 } from "lucide-react";
+import { ArrowRight, CheckCircle2, Eye, EyeOff, Loader2, X } from "lucide-react";
 import { useFormState, useFormStatus } from "react-dom";
 import { login } from "../../../actions/auth";
 import { Logo } from "@/components/Logo";
+import { toast } from "sonner";
 
 function SubmitButton() {
   const { pending } = useFormStatus();
@@ -36,9 +37,62 @@ function SubmitButton() {
 export default function LoginPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [state, formAction] = useFormState(login, null);
+  const [showResetSuccess, setShowResetSuccess] = useState(false);
+
+  useEffect(() => {
+    const resetSucceeded =
+      new URLSearchParams(window.location.search).get("passwordReset") === "success";
+    if (!resetSucceeded) return;
+
+    setShowResetSuccess(true);
+    toast.success("Password updated successfully", {
+      description: "You can now sign in with your new password.",
+    });
+  }, []);
 
   return (
     <div className="min-h-screen flex font-sans bg-white">
+      {showResetSuccess && (
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="password-reset-success-title"
+        >
+          <div className="w-full max-w-sm rounded-3xl border border-black/10 bg-white p-7 text-center shadow-2xl">
+            <button
+              type="button"
+              onClick={() => {
+                setShowResetSuccess(false);
+                window.history.replaceState({}, "", "/login");
+              }}
+              className="ml-auto flex h-9 w-9 items-center justify-center rounded-full text-black/40 hover:bg-black/5 hover:text-black"
+              aria-label="Close success message"
+            >
+              <X size={18} />
+            </button>
+            <div className="mx-auto mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
+              <CheckCircle2 size={28} />
+            </div>
+            <h2 id="password-reset-success-title" className="text-2xl font-bold text-[var(--ink)]">
+              Password updated
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-black/60">
+              Your password was changed successfully. Sign in with your new password.
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setShowResetSuccess(false);
+                window.history.replaceState({}, "", "/login");
+              }}
+              className="mt-6 flex h-12 w-full items-center justify-center rounded-full bg-[var(--ng)] text-sm font-bold text-white"
+            >
+              Continue to login
+            </button>
+          </div>
+        </div>
+      )}
       {/* LEFT SIDE - BRAND/HERO */}
       <div className="hidden lg:flex flex-col justify-between w-1/2 bg-[var(--ng)] text-white p-12 relative overflow-hidden">
         <div className="relative z-10">
